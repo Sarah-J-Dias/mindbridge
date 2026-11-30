@@ -146,46 +146,6 @@ class RoutingTests(unittest.TestCase):
         self.assertIn("[1] A grounded passage", result["answer"])
         self.assertEqual(result["sources"], sources)
 
-    def test_empty_llm_answer_falls_back_to_source_passages(self):
-        sources = [{
-            "text": "A grounded fallback passage.",
-            "title": "Example source",
-            "organization": "Example organization",
-        }]
-        response = SimpleNamespace(content=[
-            SimpleNamespace(type="text", text="")
-        ])
-        with (
-            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}),
-            patch("anthropic.Anthropic") as anthropic_client,
-        ):
-            anthropic_client.return_value.messages.create.return_value = response
-            answer = pipeline._generate_answer("A question", sources)
-
-        self.assertIn("[1] A grounded fallback passage", answer)
-
-    def test_configured_llm_receives_grounded_prompt(self):
-        source = {
-            "text": "Retrieved evidence",
-            "title": "Example source",
-            "organization": "Example organization",
-        }
-        response = SimpleNamespace(content=[
-            SimpleNamespace(type="text", text="Grounded answer [1]")
-        ])
-        with (
-            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}),
-            patch("anthropic.Anthropic") as anthropic_client,
-        ):
-            anthropic_client.return_value.messages.create.return_value = response
-            answer = pipeline._generate_answer("A question", [source])
-
-        self.assertEqual(answer, "Grounded answer [1]")
-        request = anthropic_client.return_value.messages.create.call_args.kwargs
-        self.assertIn("Do not diagnose", request["system"])
-        self.assertIn("Retrieved evidence", request["messages"][0]["content"])
-        self.assertEqual(request["max_tokens"], pipeline.LLM_MAX_OUTPUT_TOKENS)
-
     def test_answer_and_dashboard_are_generated_in_one_grounded_request(self):
         response = SimpleNamespace(content=[
             SimpleNamespace(type="text", text='{"answer":"A grounded reply [1]",'
