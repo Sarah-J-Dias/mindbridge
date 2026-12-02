@@ -1,60 +1,34 @@
-# Contributing — a beginner's guide
+# Contributing
 
-Never used Git before? That's fine. Follow these steps every time you start a task.
+New to Git? Follow these steps for every change. **GitHub Desktop** (https://desktop.github.com) can do all of them with buttons, and small edits to docs or CSVs can be made directly on github.com.
 
-## One-time setup
+## Setup (once)
 
-1. Make a free GitHub account and send your username to Sarah so she can add you to the repo.
-2. Install Git: https://git-scm.com/downloads (or use Google Colab / GitHub Codespaces and skip installing).
-3. Tell Git who you are:
+1. Install Git: https://git-scm.com/downloads
+2. Tell Git who you are:
    ```bash
    git config --global user.name "Your Name"
-   git config --global user.email "you@ucla.edu"
+   git config --global user.email "you@example.com"
    ```
-4. Clone the repo (see README → Quick start).
+3. Clone the repo and install it (see README → Quick start).
 
-> Prefer clicking to typing? **GitHub Desktop** (https://desktop.github.com) does every step below with buttons.
-> You can also edit and upload files directly on github.com — fine for docs and CSVs.
-
-## Every task, the same 6 steps
+## Every change
 
 ```bash
-# 1. Get the latest code
-git checkout main
-git pull
-
-# 2. Make a branch named after you and the task
-git checkout -b member4/crisis-keywords
-
-# 3. Do your work (edit files in YOUR folder)
-
-# 4. Save a snapshot
-git add .
-git commit -m "Add first 40 crisis keywords"
-
-# 5. Upload your branch
-git push -u origin member4/crisis-keywords
-
-# 6. Open a Pull Request on github.com (a yellow "Compare & pull request" button appears)
+git checkout main && git pull            # 1. get the latest code
+git checkout -b yourname/short-task      # 2. make a branch
+# 3. edit files
+python -m unittest discover -s tests     # 4. make sure tests still pass
+git add . && git commit -m "Describe the change"
+git push -u origin yourname/short-task   # 5. upload the branch
 ```
 
-Sarah reviews it, leaves comments if needed, and merges. Then start again at step 1 for your next task.
+Then open a pull request on github.com (a "Compare & pull request" button appears). Sarah reviews and merges.
 
-## Rules of the road
+## Rules
 
-- **Stay in your folder** unless your task says otherwise — this avoids conflicts.
-- **Never commit the API key** or a `.env` file. `.gitignore` blocks it, but double-check.
-- **No real personal data** anywhere in this repo.
-- Small commits with clear messages beat one giant commit.
-- If Git shows a "merge conflict", don't panic — stop and ping Sarah.
-
-## Branch names
-
-`<member-or-name>/<short-task>` — e.g. `member1/anxiety-docs`, `member6/sidebar-disclaimer`.
-
-## Pull request checklist
-
-- [ ] Runs on my machine (or Colab)
-- [ ] Only touches files for my task
-- [ ] Includes a short note on how to use it
-- [ ] No keys, passwords or personal data
+- **Never commit an API key** or a `.env` file. `.gitignore` blocks `.env`, but double-check.
+- **No real personal data** anywhere in the repo.
+- Any change to `safety/crisis_message.md` or `safety/crisis_keywords.txt` needs Sarah's review.
+- Verify every phone number and link in `data/resources.csv` on the official site before adding it.
+- If Git shows a merge conflict, stop and ask for help.

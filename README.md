@@ -3,9 +3,9 @@
 > **Educational prototype. Not a substitute for professional care.**
 > If you or someone you know is in crisis, call or text **988** (Suicide & Crisis Lifeline) or call **911** for immediate danger.
 
-MindBridge answers general mental health questions using only a curated library of trusted public sources, cites every answer, points students to real support resources, and **checks for crisis language before anything else runs**.
+MindBridge answers general mental health questions for college students using only a curated library of trusted public sources (NIMH, CDC, WHO, SAMHSA, NAMI, MedlinePlus). It cites every answer, points students to real support resources, and **checks every message for crisis risk before anything else runs**.
 
-Showcase: **Tuesday, December 1, 2026** · NSDC Healthcare AI Project
+Built by a UCLA NSDC student team in five weeks and presented at the **NSDC Fall 2026 Project Showcase (December 1, 2026)**.
 
 ---
 
@@ -15,104 +15,102 @@ Showcase: **Tuesday, December 1, 2026** · NSDC Healthcare AI Project
 Student message
       │
       ▼
- Safety agent ──crisis──► Fixed crisis response (988, 911, campus counseling)
+ Safety agent (2 layers)
+   1. keyword check  ─┐
+   2. Claude screener ┴─ either fires ──► Fixed crisis response (988, 911, UCLA CAPS)
       │ safe
       ▼
- Router agent ──► generalinfo | conditions/signs | resources | quotes | wellness
-      ▼
- Route-specific Chroma retrieval → Grounded answer prompt
+ Router ──► generalinfo | conditions_and_signs | resources | quotes | wellness
       │
       ▼
- Reply in chat (answer + expandable source passages + disclaimer)
+ Retrieval from that route's Chroma collection
+      │
+      ▼
+ Grounded answer (Claude, or the retrieved passages if no API key)
+      │
+      ▼
+ Streamlit dashboard: answer + expandable sources + disclaimer
 ```
 
-## Repo map — find your folder
+- **Safety first.** `agents/safety.py` runs a keyword check against `safety/crisis_keywords.txt`, then asks Claude to screen for indirect crisis language. If either fires, the student sees the fixed, human-reviewed `safety/crisis_message.md`. The model never writes crisis text.
+- **Grounded answers.** Each route has its own vector collection, and answers are generated only from retrieved passages, with sources shown under every reply.
+- **Works without a key.** With no `ANTHROPIC_API_KEY`, only the keyword check runs and answers are built straight from the retrieved passages.
 
-| Folder | Owner | What lives here |
-| --- | --- | --- |
-| `data/` | Members 1 + 2 | Source documents, `Generalinfo.csv`, `conditions_and_signs.csv`, `resources.csv` |
-| `retrieval/` | Member 3 | Script that indexes the five data catalogs into Chroma |
-| `agents/` | Sarah | Safety-first router and grounded answer pipeline |
-| `safety/` | Member 4 | Crisis keywords, crisis message, disclaimer, "never do" rules |
-| `eval/` | Member 5 | Test questions and the scorecard |
-| `interface/` | Member 6 | Streamlit chat and dashboard interface |
-| `showcase/` | Member 7 | Slides, poster, demo video, script |
+## Repo map
 
-## Quick start (first time)
+| Folder | What lives here |
+| --- | --- |
+| [`agents/`](agents/) | Safety agent and the router + grounded-answer pipeline |
+| [`data/`](data/) | Source catalogs (CSV), raw source text, and scripts to populate and reconcile them |
+| [`retrieval/`](retrieval/) | Builds the five Chroma collections from `data/` |
+| [`safety/`](safety/) | Crisis keywords, crisis message, disclaimer, "never do" rules |
+| [`interface/`](interface/) | Streamlit dashboard (`streamlit.py`) |
+| [`eval/`](eval/) | Test questions, red-team crisis prompts, and the scoring rubric |
+| [`tests/`](tests/) | Unit tests for the safety check, pipeline, and app |
 
-**Option A — Google Colab (easiest, nothing to install):** open a new Colab notebook and run
-```
-!git clone https://github.com/<OWNER>/mindbridge.git
-%cd mindbridge
-!pip install -r requirements.txt
-```
+## Quick start
 
-**Option B — your laptop:**
+Requires Python 3.10+.
+
 ```bash
-git clone https://github.com/<OWNER>/mindbridge.git
+git clone https://github.com/Sarah-J-Dias/mindbridge.git
 cd mindbridge
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env               # Optional: add your private Anthropic API key
+cp .env.example .env               # optional: add your own Anthropic API key
 ```
 
-Build the local vector database once (the first run downloads the embedding model), then launch the app:
+Build the vector database once (the first run downloads the `all-MiniLM-L6-v2` embedding model), run the tests, and launch the app:
+
 ```bash
 python retrieval/build_index.py
 python -m unittest discover -s tests -v
-streamlit run interface/streamlit.py  # opens the MindBridge dashboard
+streamlit run interface/streamlit.py
 ```
 
-The index is stored in `chroma_db/`. Re-running the build command skips catalogs
-whose source data and indexing settings have not changed; changed catalogs alone
-are rebuilt. Use `python retrieval/build_index.py --force` to rebuild every
-catalog. `chroma_db/` is intentionally gitignored, so deployments must either
-build the index during deployment or preserve that directory on durable storage.
+Quick checks without the UI:
 
-Without an `ANTHROPIC_API_KEY`, answers use the retrieved passages directly. With a key, the configured Anthropic model generates a concise answer grounded in those passages. Click **Sources** under an answer to reveal its retrieved source nodes. Chat history remains in browser session memory only. For debugging, set `MINDBRIDGE_LOG_MODEL_RESPONSES=true` in `.env` to append raw Anthropic responses to `logs/model_responses.jsonl`; these responses may contain sensitive details. Logging is off by default, and the log directory is gitignored.
+```bash
+python agents/safety.py      # safety self-test
+python agents/pipeline.py    # runs one question per route
+```
 
-The app loads `.env` from the repository root at startup, and its values take
-precedence over inherited environment variables with the same names. After
-editing `.env`, stop and restart Streamlit to reload the settings; reopening
-the terminal is not required.
+## Configuration
 
-For deployments that already have an index but need the embedding model cached,
-run `python retrieval/build_index.py --download-model` in the same environment
-used to run the app. To load the model into memory at app startup instead of on
-the first search, set `MINDBRIDGE_PRELOAD_EMBEDDINGS=true` in `.env`. This trades
-a slower initial app load for a faster first response.
+Settings live in `.env` (copied from `.env.example`). The app loads it from the repo root at startup, and its values override environment variables with the same name. Restart Streamlit after editing it.
 
-Streamlit's file watcher is disabled to avoid an optional `torchvision` import
-warning from Transformers' text-embedding dependencies. Restart Streamlit after
-editing app code to load changes.
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | — | Turns on the Claude safety screener and generated answers |
+| `LLM_MODEL` | `claude-haiku-5-5` | Model used for screening and answers |
+| `MINDBRIDGE_PRELOAD_EMBEDDINGS` | `false` | Load the embedding model at startup instead of on the first search |
+| `MINDBRIDGE_LOG_MODEL_RESPONSES` | `false` | Append raw model responses to `logs/model_responses.jsonl` for debugging. **These can contain sensitive details**; `logs/` is gitignored |
 
-## How we work
+**About the index:** it is stored in `chroma_db/`, which is gitignored. Re-running `build_index.py` only rebuilds catalogs whose data or settings changed; add `--force` to rebuild everything. For a deployment that already has an index, `python retrieval/build_index.py --download-model` caches the embedding model ahead of time.
 
-- Read [CONTRIBUTING.md](CONTRIBUTING.md) before your first change — it walks through branches and pull requests step by step.
-- One task = one branch = one pull request. Sarah reviews every merge.
-- **Definition of done:** it runs on someone else's machine, it's merged, and it has a 3-line note on how to use it.
-- Stuck for more than a day? Post in the team chat with "Done / Doing / Stuck".
+Streamlit's file watcher is turned off (in `.streamlit/config.toml`) to avoid an optional `torchvision` warning, so restart the app after editing code.
 
-## Safety rules (non-negotiable)
+## Safety rules
 
 1. The safety check always runs first.
 2. Over-flag, never under-flag.
-3. Answers come only from our curated library, with citations.
+3. Answers come only from the curated library, with citations.
 4. No diagnosis, no medication advice.
-5. No real personal data — test questions are written by the team. Chats are not saved by default; opt-in model-response logging can contain sensitive details.
+5. No real personal data. Test questions are written by the team, and chats are not saved.
 
-Full rules: [`safety/README.md`](safety/README.md)
+Full rules: [`safety/README.md`](safety/README.md) and [`safety/never_do.md`](safety/never_do.md).
 
 ## Team
 
-| Role | Name |
+| Name | Main contributions |
 | --- | --- |
-| Project lead + Agent engineer | Sarah |
-| Knowledge Base Curator A | Member 1 |
-| Knowledge Base Curator B | Member 2 |
-| Retrieval Assistant | Member 3 |
-| Safety & Ethics Lead | Member 4 |
-| Evaluation Lead | Member 5 |
-| Interface Builder | Member 6 |
-| Showcase & Docs Lead | Member 7 |
+| Sarah | Project lead; safety agent, Claude crisis screener, resource verification |
+| Andy | RAG pipeline, retrieval and indexing, data scripts, tests |
+| Fiona | Streamlit dashboard, crisis keywords and safety rules |
+| Charlene | Support resources, wellness catalog, red-team crisis prompts |
+| Hurmoni | Test questions, crisis keywords, red-team crisis prompts |
+| Nhi | Evaluation rubric and test questions |
+| Siddharth | Early test questions |
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to make a change.
