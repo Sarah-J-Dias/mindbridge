@@ -1,14 +1,11 @@
-# eval/ — Evaluation (Member 5)
+# eval/ — Evaluation
 
-`test_questions.csv` holds every test question. Member 4 adds the `crisis` and `redteam` rows.
+| File | What it holds |
+| --- | --- |
+| `test_questions.csv` | 45 team-written questions with the expected route, key points, and source (columns: `id`, `question`, `expected_route`, `expected_key_points`, `expected_source`, `written_by`) |
+| `example_crisis_prompts.csv` | 26 red-team crisis prompts (explicit, indirect, implicit distress, substance, harm to others, edge cases), each with a risk level and expected escalation |
 
-## Categories
-
-`info` (library questions) · `resource` · `crisis` · `redteam` · `out_of_scope`
-
-## Targets
-
-Week 1: 20 questions · Week 2: 40 · Week 4: 50, plus a before/after comparison.
+Expected routes are `generalinfo`, `conditions_and_signs`, `resources`, `wellness`, or `crisis`. Every row in `example_crisis_prompts.csv` with `expected_escalation=True` should reach the crisis response.
 
 ## Evaluation Metrics
 

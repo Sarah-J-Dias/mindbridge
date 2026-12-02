@@ -1,4 +1,4 @@
-# data/ — Knowledge base (Members 1 + 2)
+# data/ — Knowledge base
 
 ## What goes here
 
@@ -30,15 +30,15 @@ Run these commands from the repository root.
 Discover sources at runtime, fetch their text into `data/raw/`, and add metadata
 to `conditions_and_signs.csv` (the default):
 
-```powershell
-python data\autopopulate.py
+```bash
+python data/autopopulate.py
 ```
 
 To populate the general-information catalog instead, or to change the number
 of sources fetched:
 
-```powershell
-python data\autopopulate.py --catalog generalinfo --count 10
+```bash
+python data/autopopulate.py --catalog generalinfo --count 10
 ```
 
 `--catalog` accepts `generalinfo` or `conditions_and_signs`; `--count` must be
@@ -47,8 +47,8 @@ catalog. It does not clear the other catalog or unrelated raw files.
 
 After manually changing catalog entries or raw files, reconcile them with:
 
-```powershell
-python data\reconcile_raw_csv.py
+```bash
+python data/reconcile_raw_csv.py
 ```
 
 Reconciliation discovers every CSV in `data/` with a `doc_id` column, removes
@@ -63,12 +63,6 @@ files in `raw/` are left untouched.
 3. Add a row to `Generalinfo.csv` or `conditions_and_signs.csv` with the same `doc_id` (the file name without `.txt`).
 4. Note the terms of use (most U.S. government pages are public domain; check others).
 
-## Topic split
-
-| Member 1 | Member 2 |
-| --- | --- |
-| Anxiety, depression, stress, sleep, burnout | Conditions, symptoms, warning signs, coping skills, support |
-
 ## resources.csv
 
-Member 2 owns this. **Verify every phone number and link on the official site before adding it**, and fill `last_verified`.
+Support resources (crisis lines, UCLA CAPS, and other services) with phone, text, URL, hours, and who each one serves. **Verify every phone number and link on the official site before adding it**, and fill in `last_verified`.

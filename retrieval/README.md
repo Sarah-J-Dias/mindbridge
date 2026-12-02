@@ -1,7 +1,7 @@
 # retrieval/ — Vector databases
 
-`build_index.py` converts the curated article catalogs and three CSV catalogs
-into five local Chroma collections in `chroma_db/`:
+`build_index.py` turns the curated catalogs in `data/` into five local Chroma
+collections in `chroma_db/`:
 
 | Route | Catalog |
 | --- | --- |
@@ -11,22 +11,22 @@ into five local Chroma collections in `chroma_db/`:
 | `quotes` | `data/quotes.csv` |
 | `wellness` | `data/wellness.csv` |
 
-Build or rebuild all collections from the repository root:
+Run from the repository root:
 
-```powershell
-python retrieval\build_index.py
+```bash
+python retrieval/build_index.py              # build (only changed catalogs are rebuilt)
+python retrieval/build_index.py --force      # rebuild everything
+python retrieval/build_index.py --download-model   # cache the embedding model only
 ```
 
 Test a route after building:
 
-```powershell
-python retrieval\build_index.py --query "signs of burnout" --route conditions_and_signs
-python retrieval\build_index.py --query "campus counseling" --route resources
+```bash
+python retrieval/build_index.py --query "signs of burnout" --route conditions_and_signs
+python retrieval/build_index.py --query "campus counseling" --route resources
 ```
 
-The first build downloads the `all-MiniLM-L6-v2` embedding model if it is not
-already cached. `chroma_db/` is local and can be rebuilt from the catalogs.
-
-- **Chunk** — a bounded passage from an article; CSV entries are indexed as individual records.
-- **Embedding** — numbers representing text meaning, used to find similar passages.
-- **Vector database** — stores embeddings and returns the passages closest to a query.
+Articles are split into ~800-character chunks with 100 characters of overlap;
+each CSV row is indexed as its own record. Embeddings use `all-MiniLM-L6-v2`,
+downloaded on the first build. `chroma_db/` is gitignored and can always be
+rebuilt from the catalogs.
